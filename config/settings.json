@@ -1,0 +1,10 @@
+{
+  "theme": "dark",
+  "timeout": 8,
+  "threads": 50,
+  "user_agent": "Mozilla/5.0 (FADI Security Framework)",
+  "output_dir": "reports",
+  "auto_save_session": true,
+  "show_banner": true,
+  "notify_on_complete": true
+}

@@ -1,0 +1,7 @@
+config/api_keys.json
+reports/sessions/
+__pycache__/
+*.pyc
+*.pyo
+.env
+*.log

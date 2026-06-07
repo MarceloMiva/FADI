@@ -1,0 +1,34 @@
+# FADI — Full Attack & Defense Interface
+# Core dependencies
+
+# UI
+rich>=13.0.0
+
+# HTTP & Networking
+requests>=2.31.0
+dnspython>=2.4.0
+
+# Cryptography & Analysis
+pycryptodome>=3.19.0
+Pillow>=10.0.0
+
+# Bluetooth
+bleak>=0.21.0
+
+# Password & Auth
+python-whois>=0.8.0
+
+# Reporting & Output
+jinja2>=3.1.0
+qrcode[pil]>=7.4.0
+
+# Forensics
+pefile>=2023.2.7
+
+# Cloud
+boto3>=1.28.0
+
+# Optional / Enhanced
+# yara-python>=4.3.0   # YARA rule testing
+# scapy>=2.5.0         # Advanced network modules (Kali)
+# onvif-zeep>=0.2.12   # ONVIF camera discovery

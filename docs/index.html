@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FADI — Full Attack & Defense Interface</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --red:    #ef4444;
+  --red2:   #dc2626;
+  --dark:   #080c10;
+  --dark2:  #0d1117;
+  --dark3:  #161b22;
+  --dark4:  #1e2530;
+  --line:   #21282f;
+  --text:   #e2e8f0;
+  --muted:  #64748b;
+  --dim:    #334155;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--dark);
+  color: var(--text);
+  overflow-x: hidden;
+  cursor: crosshair;
+}
+
+/* ── SCANLINE OVERLAY ─────────────────── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.03) 2px,
+    rgba(0,0,0,0.03) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ── NOISE TEXTURE ────────────────────── */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9998;
+  opacity: 0.4;
+}
+
+/* ── CUSTOM SCROLLBAR ─────────────────── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--dark); }
+::-webkit-scrollbar-thumb { background: var(--red); border-radius: 2px; }
+
+/* ── NAV ──────────────────────────────── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 48px;
+  background: rgba(8,12,16,0.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+
+.nav-brand {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 18px;
+  color: var(--red);
+  letter-spacing: 2px;
+  text-decoration: none;
+}
+
+.nav-links {
+  display: flex;
+  gap: 32px;
+  list-style: none;
+}
+
+.nav-links a {
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: none;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  transition: color 0.2s;
+}
+
+.nav-links a:hover { color: var(--red); }
+
+.nav-cta {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  padding: 8px 20px;
+  background: transparent;
+  border: 1px solid var(--red);
+  color: var(--red);
+  text-decoration: none;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+}
+
+.nav-cta:hover {
+  background: var(--red);
+  color: #fff;
+}
+
+/* ── HERO ─────────────────────────────── */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 120px 48px 80px;
+  overflow: hidden;
+}
+
+/* Grid background */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%);
+  opacity: 0.4;
+}
+
+/* Red glow */
+.hero::after {
+  content: '';
+  position: absolute;
+  top: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, rgba(239,68,68,0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-eyebrow {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: var(--red);
+  text-transform: uppercase;
+  margin-bottom: 24px;
+  opacity: 0;
+  animation: fadeUp 0.6s ease forwards 0.2s;
+}
+
+.hero-ascii {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(10px, 2vw, 16px);
+  color: var(--red);
+  text-align: center;
+  line-height: 1.2;
+  margin-bottom: 32px;
+  opacity: 0;
+  animation: fadeUp 0.6s ease forwards 0.3s;
+  text-shadow: 0 0 30px rgba(239,68,68,0.5);
+}
+
+.hero-title {
+  font-size: clamp(36px, 7vw, 80px);
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.0;
+  letter-spacing: -2px;
+  margin-bottom: 16px;
+  opacity: 0;
+  animation: fadeUp 0.6s ease forwards 0.4s;
+}
+
+.hero-title .accent { color: var(--red); }
+
+.hero-tagline {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(14px, 2vw, 18px);
+  color: var(--muted);
+  text-align: center;
+  margin-bottom: 48px;
+  opacity: 0;
+  animation: fadeUp 0.6s ease forwards 0.5s;
+}
+
+.hero-tagline span { color: var(--red); }
+
+.hero-buttons {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+  opacity: 0;
+  animation: fadeUp 0.6s ease forwards 0.6s;
+}
+
+.btn-primary {
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  padding: 14px 32px;
+  background: var(--red);
+  color: #fff;
+  text-decoration: none;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.1));
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.btn-primary:hover { background: var(--red2); transform: translateY(-1px); }
+.btn-primary:hover::before { opacity: 1; }
+
+.btn-secondary {
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  padding: 14px 32px;
+  background: transparent;
+  color: var(--text);
+  text-decoration: none;
+  border: 1px solid var(--dim);
+  letter-spacing: 1px;
+  transition: all 0.2s;
+}
+
+.btn-secondary:hover { border-color: var(--red); color: var(--red); }
+
+/* Scroll indicator */
+.scroll-hint {
+  position: absolute;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  animation: fadeUp 0.6s ease forwards 1s;
+}
+
+.scroll-line {
+  width: 1px;
+  height: 40px;
+  background: linear-gradient(to bottom, var(--red), transparent);
+  animation: scrollPulse 2s ease infinite;
+}
+
+/* ── STATS BAR ────────────────────────── */
+.stats-bar {
+  background: var(--dark3);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 20px 48px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1px;
+  background: linear-gradient(var(--line), var(--line)) no-repeat center/1px 60%;
+}
+
+.stat-item {
+  text-align: center;
+  padding: 16px 24px;
+}
+
+.stat-num {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 36px;
+  color: var(--red);
+  line-height: 1;
+}
+
+.stat-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+/* ── SECTION BASE ─────────────────────── */
+section {
+  padding: 100px 48px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: var(--red);
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+
+.section-title {
+  font-size: clamp(28px, 4vw, 48px);
+  font-weight: 800;
+  letter-spacing: -1px;
+  margin-bottom: 48px;
+  line-height: 1.1;
+}
+
+/* ── CATEGORIES ───────────────────────── */
+.categories-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+
+.category-card {
+  background: var(--dark2);
+  padding: 28px;
+  transition: background 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.category-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 2px;
+  height: 0;
+  background: var(--red);
+  transition: height 0.3s ease;
+}
+
+.category-card:hover { background: var(--dark3); }
+.category-card:hover::before { height: 100%; }
+
+.cat-icon {
+  font-size: 24px;
+  margin-bottom: 12px;
+  display: block;
+}
+
+.cat-name {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--text);
+}
+
+.cat-desc {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.cat-count {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  color: var(--red);
+  margin-top: 12px;
+}
+
+/* ── TERMINAL DEMO ────────────────────── */
+.terminal-section {
+  padding: 100px 48px;
+  background: var(--dark2);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.terminal-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: center;
+}
+
+.terminal-info .section-title { margin-bottom: 20px; }
+
+.terminal-info p {
+  font-family: 'DM Mono', monospace;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.8;
+  margin-bottom: 32px;
+}
+
+.terminal {
+  background: #000;
+  border: 1px solid var(--dim);
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 0 60px rgba(239,68,68,0.1);
+}
+
+.terminal-bar {
+  background: var(--dark4);
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.dot-r { background: #ef4444; }
+.dot-y { background: #f59e0b; }
+.dot-g { background: #10b981; }
+
+.terminal-title {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  margin-left: 8px;
+  letter-spacing: 1px;
+}
+
+.terminal-body {
+  padding: 24px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px;
+  line-height: 1.8;
+  min-height: 360px;
+}
+
+.t-red    { color: var(--red); }
+.t-green  { color: #10b981; }
+.t-yellow { color: #f59e0b; }
+.t-blue   { color: #60a5fa; }
+.t-dim    { color: var(--muted); }
+.t-white  { color: #fff; }
+
+.cursor {
+  display: inline-block;
+  width: 8px;
+  height: 14px;
+  background: var(--red);
+  animation: blink 1s step-end infinite;
+  vertical-align: middle;
+}
+
+/* ── INSTALL ──────────────────────────── */
+.install-section {
+  padding: 100px 48px;
+}
+
+.install-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.install-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  margin-top: 48px;
+}
+
+.install-panel {
+  background: var(--dark2);
+  padding: 36px;
+}
+
+.install-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--red);
+  text-transform: uppercase;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.install-label::before {
+  content: '';
+  display: inline-block;
+  width: 20px;
+  height: 1px;
+  background: var(--red);
+}
+
+pre {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px;
+  color: #e2e8f0;
+  line-height: 2;
+  overflow-x: auto;
+}
+
+pre .cmd  { color: #10b981; }
+pre .cmt  { color: var(--muted); }
+pre .pkg  { color: #60a5fa; }
+
+/* ── FEATURES ─────────────────────────── */
+.features-section {
+  padding: 100px 48px;
+  background: var(--dark2);
+  border-top: 1px solid var(--line);
+}
+
+.features-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+
+.feature-item {
+  background: var(--dark2);
+  padding: 36px;
+  transition: background 0.2s;
+}
+
+.feature-item:hover { background: var(--dark3); }
+
+.feature-num {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  color: var(--red);
+  letter-spacing: 2px;
+  margin-bottom: 16px;
+}
+
+.feature-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.feature-desc {
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+/* ── MODULES HIGHLIGHT ────────────────── */
+.modules-section {
+  padding: 100px 48px;
+}
+
+.modules-inner { max-width: 1200px; margin: 0 auto; }
+
+.modules-ticker {
+  overflow: hidden;
+  position: relative;
+  margin-top: 48px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 16px 0;
+}
+
+.modules-ticker::before,
+.modules-ticker::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 80px;
+  height: 100%;
+  z-index: 2;
+}
+
+.modules-ticker::before {
+  left: 0;
+  background: linear-gradient(to right, var(--dark), transparent);
+}
+
+.modules-ticker::after {
+  right: 0;
+  background: linear-gradient(to left, var(--dark), transparent);
+}
+
+.ticker-track {
+  display: flex;
+  gap: 40px;
+  animation: ticker 30s linear infinite;
+  white-space: nowrap;
+  width: max-content;
+}
+
+.ticker-item {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ticker-item::before {
+  content: '▸';
+  color: var(--red);
+}
+
+/* ── CTA ──────────────────────────────── */
+.cta-section {
+  padding: 100px 48px;
+  background: var(--dark2);
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+
+.cta-inner { max-width: 700px; margin: 0 auto; }
+
+.cta-title {
+  font-size: clamp(32px, 5vw, 60px);
+  font-weight: 800;
+  letter-spacing: -2px;
+  margin-bottom: 16px;
+  line-height: 1.0;
+}
+
+.cta-title .accent { color: var(--red); }
+
+.cta-sub {
+  font-family: 'DM Mono', monospace;
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 40px;
+  line-height: 1.7;
+}
+
+/* ── FOOTER ───────────────────────────── */
+footer {
+  background: var(--dark);
+  border-top: 1px solid var(--line);
+  padding: 40px 48px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.footer-brand {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 14px;
+  color: var(--red);
+}
+
+.footer-info {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.footer-links {
+  display: flex;
+  gap: 24px;
+  list-style: none;
+}
+
+.footer-links a {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.footer-links a:hover { color: var(--red); }
+
+/* ── ANIMATIONS ───────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+@keyframes scrollPulse {
+  0%, 100% { opacity: 0.4; }
+  50%       { opacity: 1; }
+}
+
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+/* Scroll reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── RESPONSIVE ───────────────────────── */
+@media (max-width: 768px) {
+  nav { padding: 16px 24px; }
+  .nav-links { display: none; }
+  section, .terminal-section, .install-section,
+  .features-section, .modules-section, .cta-section { padding: 60px 24px; }
+  .terminal-wrap, .install-grid { grid-template-columns: 1fr; }
+  .stats-bar { grid-template-columns: repeat(2, 1fr); padding: 20px 24px; }
+  footer { padding: 32px 24px; flex-direction: column; align-items: flex-start; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-brand">FADI</a>
+  <ul class="nav-links">
+    <li><a href="#modules">Modules</a></li>
+    <li><a href="#install">Install</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="https://github.com/MarceloMiva/FADI">GitHub</a></li>
+  </ul>
+  <a href="https://github.com/MarceloMiva/FADI" class="nav-cta">GET FADI →</a>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <p class="hero-eyebrow">v1.0.0 — Open Source Security Framework</p>
+
+  <pre class="hero-ascii">
+███████╗ █████╗ ██████╗ ██╗
+██╔════╝██╔══██╗██╔══██╗██║
+█████╗  ███████║██║  ██║██║
+██╔══╝  ██╔══██║██║  ██║██║
+██║     ██║  ██║██████╔╝██║
+╚═╝     ╚═╝  ╚═╝╚═════╝ ╚═╝</pre>
+
+  <h1 class="hero-title">Full <span class="accent">Attack</span> &amp;<br>Defense Interface</h1>
+
+  <p class="hero-tagline"><span>Built in Termux.</span> Feared on Kali.</p>
+
+  <div class="hero-buttons">
+    <a href="https://github.com/MarceloMiva/FADI" class="btn-primary">CLONE ON GITHUB</a>
+    <a href="#install" class="btn-secondary">QUICK INSTALL</a>
+  </div>
+
+  <div class="scroll-hint">
+    <span>SCROLL</span>
+    <div class="scroll-line"></div>
+  </div>
+</div>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat-item">
+    <div class="stat-num">89+</div>
+    <div class="stat-label">Modules</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">14</div>
+    <div class="stat-label">Categories</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">2</div>
+    <div class="stat-label">Platforms</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">1</div>
+    <div class="stat-label">Framework</div>
+  </div>
+</div>
+
+<!-- CATEGORIES -->
+<section id="modules">
+  <p class="section-label reveal">Module Categories</p>
+  <h2 class="section-title reveal">One framework.<br>Every angle.</h2>
+
+  <div class="categories-grid reveal">
+    <div class="category-card">
+      <span class="cat-icon">🔭</span>
+      <div class="cat-name">Reconnaissance</div>
+      <div class="cat-desc">DNS zone transfer, subdomain brute-forcing, WAF fingerprinting, CT log search, WHOIS</div>
+      <div class="cat-count">10 modules</div>
+    </div>
+    <div class="category-card">
+      <span class="cat-icon">🕵️</span>
+      <div class="cat-name">OSINT</div>
+      <div class="cat-desc">Username checker, breach data lookup, IP tracker, email header analysis, SPF/DKIM/DMARC</div>
+      <div class="cat-count">10 modules</div>
+    </div>
+    <div class="category-card">
+      <span class="cat-icon">🌐</span>
+      <div class="cat-name">Web Security</div>
+      <div class="cat-desc">SQLi/XSS/LFI scanner, JWT analyzer, CORS tester, HTTP header audit, SSRF detection</div>
+      <div class="cat-count">10 modules</div>
+    </div>
+    <div class="category-card">
+      <span class="cat-icon">🔌</span>
+      <div class="cat-name">Network</div>
+      <div class="cat-desc">Port scanner, SNMP brute-forcer, IPv6 mapper, DNS tunneling demo, egress filter tester</div>
+      <div class="cat-count">8 modules</div>
+    </div>
+    <div class="category-card">
+      <span class="cat-icon">📡</span>
+      <div class="cat-name">Bluetooth Security</div>
+      <div class="cat-desc">BLE device scanner, GATT attribute reader, device fingerprinter, service UUID mapper</div>
+      <div class="cat-count">8 modules</div>
+    </div>
+    <div class="category-card">
+      <span class="cat-icon">📷</span>
+      <div class="cat-name">Camera Security</div>
+      <div class="cat-desc">RTSP path tester, default credential audit, ONVIF discovery, EXIF geolocator</div>
+      <div class="cat-count">8 modules</div>
+    </div>
+    <div class="category-card">
+      <span class="cat-icon">🔑</span>
+      <div class="cat-name">Password & Auth</div>
+      <div class="cat-desc">Hash identifier (24 types), passphrase strength auditor, Hashcat mask builder</div>
+      <div class="cat-count">6 modules</div>
+    </div>
+    <div class="category-card">
+      <span class="cat-icon">🔐</span>
+      <div class="cat-name">Crypto & Steganography</div>
+      <div class="cat-desc">File entropy analyzer, LSB steg detector, encoding chain decoder (base64/hex/rot13)</div>
+      <div class="cat-count">5 modules</div>
+    </div>
+    <div class="category-card">
+      <span class="cat-icon">🔬</span>
+      <div class="cat-name">Forensics</div>
+      <div class="cat-desc">Browser artifact parser, string/IOC extractor, YARA rule generator, PE analyzer</div>
+      <div class="cat-count">5 modules</div>
+    </div>
+    <div class="category-card">
+      <span class="cat-icon">☁️</span>
+      <div class="cat-name">Cloud Security</div>
+      <div class="cat-desc">S3 bucket enumerator, cloud metadata tester (AWS/GCP/Azure), CI/CD secret scanner</div>
+      <div class="cat-count">5 modules</div>
+    </div>
+    <div class="category-card">
+      <span class="cat-icon">🛡️</span>
+      <div class="cat-name">Threat Intelligence</div>
+      <div class="cat-desc">CVE/NVD lookup, MITRE ATT&amp;CK mapper, IOC enrichment via VirusTotal, OTX feeds</div>
+      <div class="cat-count">5 modules</div>
+    </div>
+    <div class="category-card">
+      <span class="cat-icon">📋</span>
+      <div class="cat-name">Reporting</div>
+      <div class="cat-desc">HTML pentest report generator, CVSS v3.1 calculator, scope validator, compliance mapper</div>
+      <div class="cat-count">5 modules</div>
+    </div>
+    <div class="category-card">
+      <span class="cat-icon">👁️</span>
+      <div class="cat-name">OPSEC</div>
+      <div class="cat-desc">Metadata scrubber, VPN/Tor leak tester, secure comms checker</div>
+      <div class="cat-count">3 modules</div>
+    </div>
+    <div class="category-card">
+      <span class="cat-icon">🎭</span>
+      <div class="cat-name">Social Engineering</div>
+      <div class="cat-desc">Pretexting script builder, QR code generator — for authorized awareness training</div>
+      <div class="cat-count">2 modules</div>
+    </div>
+  </div>
+</section>
+
+<!-- TERMINAL DEMO -->
+<div class="terminal-section">
+  <div class="terminal-wrap">
+    <div class="terminal-info reveal">
+      <p class="section-label">Live Interface</p>
+      <h2 class="section-title">A framework<br>that feels like<br><span style="color:var(--red)">a weapon.</span></h2>
+      <p>Rich TUI dashboard. Auto-discovering module loader. Session management with save/resume. Scope enforcement built in. Every module follows the same interface — so you can chain them.</p>
+      <a href="https://github.com/MarceloMiva/FADI" class="btn-primary">VIEW SOURCE →</a>
+    </div>
+
+    <div class="terminal reveal">
+      <div class="terminal-bar">
+        <div class="dot dot-r"></div>
+        <div class="dot dot-y"></div>
+        <div class="dot dot-g"></div>
+        <span class="terminal-title">fadi.py — Full Attack & Defense Interface</span>
+      </div>
+      <div class="terminal-body" id="terminal-demo">
+        <div><span class="t-red">███████╗ █████╗ ██████╗ ██╗</span></div>
+        <div><span class="t-red">██╔════╝██╔══██╗██╔══██╗██║</span></div>
+        <div><span class="t-red">█████╗  ███████║██║  ██║██║</span></div>
+        <div><span class="t-red">██╔══╝  ██╔══██║██║  ██║██║</span></div>
+        <div><span class="t-red">██║     ██║  ██║██████╔╝██║</span></div>
+        <div><span class="t-red">╚═╝     ╚═╝  ╚═╝╚═════╝ ╚═╝</span></div>
+        <br>
+        <div><span class="t-dim">Modules loaded: 89 | Session: 2025-06-07</span></div>
+        <br>
+        <div id="typed-output"></div>
+        <div><span class="t-red">FADI</span> <span class="t-dim">&gt;</span> <span class="cursor"></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- INSTALL -->
+<div class="install-section" id="install">
+  <div class="install-wrap">
+    <p class="section-label reveal">Quick Install</p>
+    <h2 class="section-title reveal">Two commands.<br>Any platform.</h2>
+
+    <div class="install-grid reveal">
+      <div class="install-panel">
+        <div class="install-label">Termux (Android)</div>
+        <pre>
+<span class="cmt"># Install dependencies</span>
+<span class="cmd">pkg install</span> <span class="pkg">python git</span>
+
+<span class="cmt"># Clone FADI</span>
+<span class="cmd">git clone</span> https://github.com/MarceloMiva/FADI
+
+<span class="cmt"># Run installer</span>
+<span class="cmd">cd</span> FADI && <span class="cmd">bash</span> install.sh
+
+<span class="cmt"># Launch</span>
+<span class="cmd">python</span> fadi.py</pre>
+      </div>
+      <div class="install-panel">
+        <div class="install-label">Kali Linux</div>
+        <pre>
+<span class="cmt"># Update system</span>
+<span class="cmd">sudo apt update</span>
+
+<span class="cmt"># Clone FADI</span>
+<span class="cmd">git clone</span> https://github.com/MarceloMiva/FADI
+
+<span class="cmt"># Run installer</span>
+<span class="cmd">cd</span> FADI && <span class="cmd">bash</span> install.sh
+
+<span class="cmt"># Launch</span>
+<span class="cmd">python3</span> fadi.py</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<div class="features-section" id="features">
+  <div class="features-inner">
+    <p class="section-label reveal">Architecture</p>
+    <h2 class="section-title reveal">Built different.</h2>
+
+    <div class="features-grid reveal">
+      <div class="feature-item">
+        <div class="feature-num">01</div>
+        <div class="feature-title">Auto-Discovering Module Loader</div>
+        <div class="feature-desc">Drop a Python file in the right folder. FADI discovers and loads it automatically on next launch. No registration, no config files.</div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-num">02</div>
+        <div class="feature-title">Rich TUI Dashboard</div>
+        <div class="feature-desc">Full terminal UI powered by Rich. Category grid, live session stats, searchable module list. Gracefully falls back to plain CLI if Rich is unavailable.</div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-num">03</div>
+        <div class="feature-title">Session Manager</div>
+        <div class="feature-desc">Save and resume engagements. Tracks targets, scope, actions, findings and notes. Export session as a structured JSON log.</div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-num">04</div>
+        <div class="feature-title">Scope Enforcement</div>
+        <div class="feature-desc">Define scope as IPs, CIDRs, or domains. The scope validator blocks out-of-scope testing before any module runs.</div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-num">05</div>
+        <div class="feature-title">Output Chaining</div>
+        <div class="feature-desc">Feed the output of one module as input to another. Run subdomain brute-force → port scan → web vulnerability scan in a single pipeline.</div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-num">06</div>
+        <div class="feature-title">Termux-First Design</div>
+        <div class="feature-desc">Every module flags Termux compatibility. 94 of 89 modules run natively on Android. No root required for most functionality.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODULE TICKER -->
+<div class="modules-section">
+  <div class="modules-inner">
+    <p class="section-label reveal">89+ Modules</p>
+    <h2 class="section-title reveal">Everything in one place.</h2>
+  </div>
+
+  <div class="modules-ticker">
+    <div class="ticker-track" id="ticker">
+      <span class="ticker-item">IP Tracker</span>
+      <span class="ticker-item">Port Scanner</span>
+      <span class="ticker-item">Hash Identifier</span>
+      <span class="ticker-item">WAF Fingerprinter</span>
+      <span class="ticker-item">BLE Scanner</span>
+      <span class="ticker-item">JWT Analyzer</span>
+      <span class="ticker-item">CVE Lookup</span>
+      <span class="ticker-item">S3 Enumerator</span>
+      <span class="ticker-item">EXIF Geolocator</span>
+      <span class="ticker-item">CORS Tester</span>
+      <span class="ticker-item">MITRE Mapper</span>
+      <span class="ticker-item">LSB Detector</span>
+      <span class="ticker-item">YARA Generator</span>
+      <span class="ticker-item">Breach Checker</span>
+      <span class="ticker-item">ONVIF Discovery</span>
+      <span class="ticker-item">Subdomain Brute-Forcer</span>
+      <span class="ticker-item">CVSS Calculator</span>
+      <span class="ticker-item">Entropy Analyzer</span>
+      <span class="ticker-item">Metadata Scrubber</span>
+      <span class="ticker-item">GATT Reader</span>
+      <span class="ticker-item">DNS Zone Transfer</span>
+      <span class="ticker-item">IOC Enrichment</span>
+      <span class="ticker-item">Pentest Report Generator</span>
+      <span class="ticker-item">CT Log Searcher</span>
+      <span class="ticker-item">SPF/DKIM/DMARC Checker</span>
+      <span class="ticker-item">HTTP Header Analyzer</span>
+      <span class="ticker-item">CI/CD Secret Scanner</span>
+      <span class="ticker-item">VPN Leak Tester</span>
+      <span class="ticker-item">Encoding Detector</span>
+      <span class="ticker-item">Google Dorker</span>
+      <!-- duplicate for seamless loop -->
+      <span class="ticker-item">IP Tracker</span>
+      <span class="ticker-item">Port Scanner</span>
+      <span class="ticker-item">Hash Identifier</span>
+      <span class="ticker-item">WAF Fingerprinter</span>
+      <span class="ticker-item">BLE Scanner</span>
+      <span class="ticker-item">JWT Analyzer</span>
+      <span class="ticker-item">CVE Lookup</span>
+      <span class="ticker-item">S3 Enumerator</span>
+      <span class="ticker-item">EXIF Geolocator</span>
+      <span class="ticker-item">CORS Tester</span>
+      <span class="ticker-item">MITRE Mapper</span>
+      <span class="ticker-item">LSB Detector</span>
+      <span class="ticker-item">YARA Generator</span>
+      <span class="ticker-item">Breach Checker</span>
+      <span class="ticker-item">ONVIF Discovery</span>
+      <span class="ticker-item">Subdomain Brute-Forcer</span>
+      <span class="ticker-item">CVSS Calculator</span>
+      <span class="ticker-item">Entropy Analyzer</span>
+      <span class="ticker-item">Metadata Scrubber</span>
+      <span class="ticker-item">GATT Reader</span>
+    </div>
+  </div>
+</div>
+
+<!-- CTA -->
+<div class="cta-section">
+  <div class="cta-inner reveal">
+    <h2 class="cta-title">Start using<br><span class="accent">FADI</span> today.</h2>
+    <p class="cta-sub">Open source. Free forever. Built by a security researcher, for security researchers. From Termux in Lagos to Kali in the lab.</p>
+    <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
+      <a href="https://github.com/MarceloMiva/FADI" class="btn-primary">CLONE ON GITHUB →</a>
+      <a href="https://github.com/MarceloMiva" class="btn-secondary">VIEW PORTFOLIO</a>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-brand">FADI v1.0.0</div>
+  <div class="footer-info">Built by Marcelo — FASHIPE Oluwadamilare Ayoola · Lagos, Nigeria</div>
+  <ul class="footer-links">
+    <li><a href="https://github.com/MarceloMiva/FADI">GitHub</a></li>
+    <li><a href="https://marcelomiva.github.io">Portfolio</a></li>
+    <li><a href="https://github.com/MarceloMiva/FADI/blob/main/LICENSE">MIT License</a></li>
+  </ul>
+</footer>
+
+<script>
+// Scroll reveal
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// Terminal typing animation
+const lines = [
+  { text: 'set target 192.168.1.100', color: 'dim', delay: 800 },
+  { text: '  [✓] Target set: 192.168.1.100', color: 'green', delay: 1200 },
+  { text: 'use 1', color: 'dim', delay: 1700 },
+  { text: '', color: '', delay: 2000 },
+  { text: '  [1] Port Scanner', color: 'white', delay: 2100 },
+  { text: '  [2] Subdomain Brute-Forcer', color: 'white', delay: 2200 },
+  { text: '  [3] WAF Fingerprinter', color: 'white', delay: 2300 },
+  { text: '', color: '', delay: 2500 },
+  { text: 'run 1', color: 'dim', delay: 2900 },
+  { text: '', color: '', delay: 3100 },
+  { text: '  [OPEN] 22/tcp   (ssh)', color: 'green', delay: 3400 },
+  { text: '  [OPEN] 80/tcp   (http)', color: 'green', delay: 3700 },
+  { text: '  [OPEN] 443/tcp  (https)', color: 'green', delay: 4000 },
+  { text: '  [OPEN] 8080/tcp (unknown)', color: 'yellow', delay: 4300 },
+  { text: '', color: '', delay: 4500 },
+  { text: '  Found 4 open port(s)', color: 'red', delay: 4700 },
+];
+
+const out = document.getElementById('typed-output');
+
+lines.forEach(({ text, color, delay }) => {
+  setTimeout(() => {
+    const div = document.createElement('div');
+    if (text) {
+      const span = document.createElement('span');
+      span.className = color ? `t-${color}` : '';
+      span.textContent = text;
+      div.appendChild(span);
+    }
+    out.appendChild(div);
+  }, delay);
+});
+</script>
+</body>
+</html>
