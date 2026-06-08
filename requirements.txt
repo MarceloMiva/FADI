@@ -32,3 +32,6 @@ boto3>=1.28.0
 # yara-python>=4.3.0   # YARA rule testing
 # scapy>=2.5.0         # Advanced network modules (Kali)
 # onvif-zeep>=0.2.12   # ONVIF camera discovery
+
+# TUI
+textual>=0.47.0

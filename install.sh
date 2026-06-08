@@ -50,7 +50,7 @@ echo -e "${GRN}[+] Packages updated${NC}"
 # Python dependencies
 echo -e "\n${CYN}[*] Installing Python dependencies...${NC}"
 if [ "$ENV" == "termux" ]; then
-    pip install rich requests dnspython Pillow python-whois jinja2 qrcode pycryptodome
+    pip install rich requests dnspython Pillow python-whois jinja2 qrcode pycryptodome textual
 else
     pip3 install -r requirements.txt
 fi
